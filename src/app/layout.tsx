@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { Header } from '@/components/layout/header'
 import { Footer } from '@/components/layout/footer'
+import { Providers } from '@/components/providers/session-provider'
 
 // Ottimizzazione font: preload solo quando necessario
 const inter = Inter({ 
@@ -14,6 +15,9 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: 'DermoAgency - Portale Dermopigmentazione',
   description: 'Portale di certificazione e promozione per eccellenze italiane nel settore della dermopigmentazione',
+  icons: {
+    icon: '/favicon.ico',
+  },
 }
 
 export default function RootLayout({
@@ -24,13 +28,15 @@ export default function RootLayout({
   return (
     <html lang="it" suppressHydrationWarning>
       <body className={inter.className}>
-        <div className="flex min-h-screen flex-col">
-          <Header />
-          <main className="flex-1">
-            {children}
-          </main>
-          <Footer />
-        </div>
+        <Providers>
+          <div className="flex min-h-screen flex-col">
+            <Header />
+            <main className="flex-1">
+              {children}
+            </main>
+            <Footer />
+          </div>
+        </Providers>
       </body>
     </html>
   )

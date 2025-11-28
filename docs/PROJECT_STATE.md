@@ -419,9 +419,9 @@ Portale di certificazione e promozione per eccellenze italiane nel settore della
 
 | ID | Titolo | Utente | Priorità | Stato |
 |----|--------|--------|----------|-------|
-| UC-001 | Registrazione Utente | Non registrato | Alta | Da implementare |
-| UC-002 | Login Social | Non registrato | Alta | Da implementare |
-| UC-003 | Login Email/Password | Registrato | Alta | Da implementare |
+| UC-001 | Registrazione Utente | Non registrato | Alta | ✅ Completato |
+| UC-002 | Login Social | Non registrato | Alta | ✅ Completato |
+| UC-003 | Login Email/Password | Registrato | Alta | ✅ Completato |
 | UC-004 | Richiesta Certificazione | Utente autenticato | Alta | Da implementare |
 | UC-005 | Verifica Certificazione | Admin | Alta | Da implementare |
 | UC-006 | Verifica ID Anticontraffazione | Pubblico | Media | Da implementare |
@@ -435,7 +435,7 @@ Portale di certificazione e promozione per eccellenze italiane nel settore della
 | UC-014 | Lasciare Recensione | Cliente | Alta | Da implementare |
 | UC-015 | Risposta Recensione | Professionista | Media | Da implementare |
 | UC-016 | Gestione Profilo | Utente | Media | Da implementare |
-| UC-017 | Dashboard Professionista | Professionista | Alta | Da implementare |
+| UC-017 | Dashboard Professionista | Professionista | Alta | ✅ Completato (base) |
 | UC-018 | Pubblicare Annuncio | Professionista certificato | Media | Da implementare |
 | UC-019 | Candidarsi Annuncio | Utente | Media | Da implementare |
 | UC-020 | Gestione Candidature | Datore lavoro | Media | Da implementare |
@@ -460,10 +460,11 @@ Portale di certificazione e promozione per eccellenze italiane nel settore della
 - **Multilingua**: Supporto italiano (con preparazione per altre lingue)
 
 #### Performance:
-- **DA DEFINIRE**
-
-#### Performance:
-- **DA DEFINIRE**
+- **Network Transfer Minimizzato**: Ogni query database minimizza i dati trasferiti (paginazione obbligatoria per liste grandi, select specifici, filtri server-side)
+- **Cache Intelligente**: Dati stabili vengono cachati appropriatamente (Next.js `unstable_cache`)
+- **Query Ottimizzate**: Solo campi necessari, nessuna query ridondante, filtri nel database
+- **Paginazione Server-Side**: Liste potenzialmente grandi (professionisti, prenotazioni, recensioni, annunci) usano paginazione obbligatoria
+- **Lazy Loading**: Componenti e dati caricati solo quando necessari
 
 #### Sicurezza:
 - **DA DEFINIRE**
@@ -1204,7 +1205,9 @@ model JobApplication {
 - **DA DEFINIRE** - Come tracciare e notificare errori
 
 ### Performance Monitoring:
-- **DA DEFINIRE** - Metriche di performance, threshold, alert
+- **Network Transfer Tracking**: Monitorare consumo network transfer database Neon
+- **Query Performance**: Tracciare tempi di esecuzione query critiche
+- **Threshold Alert**: Alert quando network transfer si avvicina ai limiti
 
 ### User Analytics:
 - **DA DEFINIRE** - Tracciamento comportamento utente (se necessario)
@@ -1264,7 +1267,10 @@ model JobApplication {
 - **DA DEFINIRE** - Come gestire aggiornamenti di sicurezza
 
 ### Performance Optimization:
-- **DA DEFINIRE** - Quando e come ottimizzare performance
+- **Network Transfer Minimizzato**: Paginazione obbligatoria per liste grandi, select specifici, filtri server-side (vedi WORKING_RULES.md sezione "Ottimizzazione Database")
+- **Cache Intelligente**: Next.js `unstable_cache` per dati stabili (configurazioni, contatori globali)
+- **Query Ottimizzate**: Solo campi necessari, nessuna query ridondante
+- **Lazy Loading**: Componenti e dati caricati solo quando necessari
 
 ### Code Refactoring:
 - **DA DEFINIRE** - Quando e come fare refactoring
@@ -1297,6 +1303,34 @@ model JobApplication {
 
 ---
 
+## 📦 SISTEMA DI VERSIONING
+
+**Versionamento del progetto usando Semantic Versioning (SemVer)**
+
+### Formato Versione:
+- **MAJOR.MINOR.PATCH** (es. 1.2.3)
+- **MAJOR**: Cambiamenti incompatibili (breaking changes)
+- **MINOR**: Nuove funzionalità compatibili con versioni precedenti
+- **PATCH**: Bug fix e correzioni minori
+
+### Dove Aggiornare Versione:
+- `package.json` → campo `version`
+- `docs/PROJECT_STATE.md` → campo `VERSIONE` in fondo al file
+- Tag Git (opzionale, per release importanti)
+
+### Storia Versioni:
+| Versione | Data | Descrizione |
+|----------|------|-------------|
+| 0.1.0 | 27/11/2025 | Setup iniziale progetto, design base |
+| 0.2.0 | 28/11/2025 | Autenticazione completa, dashboard, homepage, regole network transfer |
+
+### Quando Incrementare:
+- **PATCH (0.1.0 → 0.1.1)**: Bug fix, correzioni minori
+- **MINOR (0.1.0 → 0.2.0)**: Nuove funzionalità, miglioramenti significativi
+- **MAJOR (0.1.0 → 1.0.0)**: Breaking changes, refactoring architetturale importante
+
+---
+
 ## 🔄 STATO LAVORO CORRENTE
 
 **Cosa sto facendo ora, cosa è in progress, cosa è bloccato**
@@ -1308,7 +1342,9 @@ model JobApplication {
 - (Nessun blocco)
 
 ### Note Temporanee:
-- (Note e reminder temporanei da rimuovere quando risolti)
+- Homepage e dashboard ottimizzate per UX orientata all'utente (best practice 2025)
+- Design system coerente con palette bordeaux/gold implementato
+- Autenticazione completa e funzionante
 
 ---
 
@@ -1327,6 +1363,12 @@ model JobApplication {
 | 27/11/2025 | Definizione schema database | Schema Prisma completo con 13 tabelle principali, relazioni e indici | - |
 | 27/11/2025 | Definizione casi d'uso | 21 casi d'uso dettagliati per tutte le funzionalità principali | - |
 | 27/11/2025 | Setup progetto Next.js | Progetto Next.js 14 configurato con TypeScript, Tailwind, Prisma, struttura cartelle base | - |
+| 27/11/2025 | Design System | Sistema di design implementato: palette colori (bordeaux, gold/amber), componenti UI (Button, Card, Badge), layout responsive | - |
+| 27/11/2025 | Autenticazione | Sistema autenticazione completo: NextAuth.js con Credentials, Google, Facebook, pagine login/registrazione, API routes, middleware protezione route | - |
+| 27/11/2025 | Homepage | Homepage orientata all'utente: hero personalizzato, CTA evidenziate, social proof, features orientate al valore, sezione professionisti integrata | - |
+| 27/11/2025 | Dashboard | Dashboard differenziata per utenti non certificati e certificati: welcome personalizzato, notifiche, attività recenti, quick actions, onboarding per nuovi utenti | - |
+| 27/11/2025 | Test User | Script seeding per creazione utente di test (test@dermoagency.it) | - |
+| 27/11/2025 | Routing & Redirect | Sistema routing: redirect automatico homepage→dashboard se loggato, protezione route dashboard | - |
 
 ### In Corso:
 - (Nessun lavoro in corso)
@@ -1335,14 +1377,21 @@ model JobApplication {
 - [x] Definizione schema database
 - [x] Definizione casi d'uso dettagliati
 - [x] Setup progetto Next.js
-- [ ] Implementazione autenticazione
-- [ ] Implementazione funzionalità principali
+- [x] Implementazione autenticazione
+- [x] Design system e componenti UI base
+- [x] Homepage orientata all'utente
+- [x] Dashboard differenziata (non certificati/certificati)
+- [ ] Implementazione ricerca professionisti
+- [ ] Implementazione sistema prenotazioni
+- [ ] Implementazione sistema recensioni
+- [ ] Implementazione processo certificazione
+- [ ] Implementazione ricerca lavoro
 - [ ] Testing
 - [ ] Deploy
 
 ### Percentuale Completamento:
-- **Fase Pianificazione**: ~90% (visione, funzionalità, stack, architettura, database, casi d'uso definiti)
-- **Fase Sviluppo**: ~10% (setup progetto, configurazioni base)
+- **Fase Pianificazione**: ~95% (visione, funzionalità, stack, architettura, database, casi d'uso definiti)
+- **Fase Sviluppo**: ~25% (setup progetto, autenticazione, design system, homepage, dashboard base)
 - **Fase Testing**: 0%
 - **Fase Deploy**: 0%
 
@@ -1395,14 +1444,21 @@ Stiamo creando un portale web professionale per il settore della dermopigmentazi
 - Definizione di tutte le funzionalità
 - Scelta tecnologie moderne e professionali
 - Architettura del sistema definita
+- Sistema di autenticazione completo (login, registrazione, social login)
+- Design system e componenti UI base
+- Homepage professionale orientata all'utente
+- Dashboard personalizzata per utenti non certificati e certificati
+- Sistema di routing e protezione route
 
 **🔄 In Corso:**
 - (Nessun lavoro in corso al momento)
 
 **📋 Prossimi Passi:**
-- Definizione dettagliata database
-- Inizio sviluppo codice
-- Implementazione funzionalità una per una
+- Implementazione ricerca professionisti con geolocalizzazione
+- Sistema prenotazioni online
+- Sistema recensioni verificate
+- Processo certificazione professionisti
+- Ricerca lavoro e annunci
 
 ### Giustificazione del Lavoro:
 
@@ -1434,6 +1490,6 @@ Stiamo creando un portale web professionale per il settore della dermopigmentazi
 
 ---
 
-**ULTIMO AGGIORNAMENTO**: 27/11/2025
-**VERSIONE**: 1.0
+**ULTIMO AGGIORNAMENTO**: 28/11/2025
+**VERSIONE**: 0.2.0
 

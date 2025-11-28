@@ -180,13 +180,22 @@
 
 ### Checklist: Quando l'utente chiede report per il cliente
 - [ ] Ho letto docs/PROJECT_STATE.md (sezioni "PER IL CLIENTE" e "STATO PROGRESSI")
-- [ ] Ho creato file temporaneo formattato in formato .txt (es. REPORT_CLIENTE_[data].txt)
+- [ ] Ho creato file temporaneo formattato in formato .md (es. REPORT_CLIENTE_[data].md)
 - [ ] Ho incluso: stato attuale, progressi, lavoro completato, prossimi passi
 - [ ] Ho formattato in modo chiaro e professionale (spiegazioni non tecniche)
 - [ ] Ho aggiornato le informazioni se necessario
 - [ ] **NON ho incluso dettagli tecnologici inutili**
 - [ ] **Ho mantenuto informazioni concise, non super dettagliate**
 - [ ] **Ho mirato a fargli comprendere cosa stiamo facendo nel breve periodo**
+
+### Checklist: Prima di implementare query database
+- [ ] Ho valutato se la lista può diventare grande (100+ record) → se sì, paginazione obbligatoria
+- [ ] Ho implementato paginazione server-side con `take` e `skip` (Prisma) se necessario
+- [ ] I filtri sono applicati nel database, non sul client
+- [ ] Ho selezionato solo i campi necessari (`select` in Prisma) invece di `*`
+- [ ] Ho evitato query ridondanti o duplicate
+- [ ] Ho considerato cache per dati che cambiano poco
+- [ ] Ho valutato l'impatto sul network transfer del database Neon
 
 **Processo Report Cliente:**
 - L'utente chiede: "Crea report cliente per [periodo/argomento]"
@@ -266,6 +275,146 @@
 
 ---
 
-**ULTIMO AGGIORNAMENTO**: 27/11/2025
-**VERSIONE**: 1.1
+## 🗄️ OTTIMIZZAZIONE DATABASE E NETWORK TRANSFER
+
+### Obiettivo:
+Minimizzare sempre il network transfer del database Neon, valutando l'impatto di ogni query e proponendo alternative quando necessario. La funzionalità richiesta deve essere sempre realizzata, ma minimizzando i dati trasferiti.
+
+### Linee Guida Fondamentali:
+- **NON workaround sporchi**: Solo fix strutturali intelligenti
+- **Minimizzare dati trasferiti**: Ogni query deve trasferire solo i dati necessari
+- **Evitare query ridondanti**: Non ripetere query inutili
+- **Filtri server-side**: Mai filtrare sul client dataset grandi
+- **Paginazione obbligatoria**: Per liste potenzialmente grandi
+
+### Liste che Richiedono Paginazione (OBBLIGATORIO):
+- **Professionisti** (ricerca professionisti certificati)
+- **Prenotazioni** (lista prenotazioni utente/professionista)
+- **Recensioni** (lista recensioni profilo)
+- **Annunci Lavoro** (ricerca offerte)
+- **Candidature** (lista candidature per annuncio)
+
+### Pattern Corretti per Next.js + Prisma:
+
+#### 1. Paginazione Server-Side (OBBLIGATORIA per liste grandi):
+
+**Backend (API Route o Server Component):**
+```typescript
+// ✅ CORRETTO: Paginazione con Prisma
+const page = parseInt(searchParams.page || '1')
+const pageSize = parseInt(searchParams.pageSize || '50')
+const skip = (page - 1) * pageSize
+
+const [data, total] = await Promise.all([
+  prisma.professionalProfile.findMany({
+    where: { isPublic: true, ...filters },
+    take: pageSize,
+    skip: skip,
+    select: {
+      id: true,
+      bio: true,
+      city: true,
+      // Solo campi necessari, non tutti
+    },
+    orderBy: { createdAt: 'desc' },
+  }),
+  prisma.professionalProfile.count({
+    where: { isPublic: true, ...filters },
+  }),
+])
+
+return {
+  data,
+  total,
+  page,
+  pageSize,
+  totalPages: Math.ceil(total / pageSize),
+}
+```
+
+**Frontend:**
+- UI con controlli paginazione (Precedente / Numeri / Successiva)
+- Contatore: "Mostrando X–Y di Z"
+- Select "Righe per pagina: 25 / 50 / 100"
+
+#### 2. Select Specifici (Non `*`):
+
+```typescript
+// ✅ CORRETTO: Solo campi necessari
+prisma.professionalProfile.findMany({
+  select: {
+    id: true,
+    bio: true,
+    city: true,
+    averageRating: true,
+    // Non includere campi pesanti se non servono
+  },
+})
+
+// ❌ SBAGLIATO: Tutti i campi
+prisma.professionalProfile.findMany() // Carica tutto
+```
+
+#### 3. Filtri Server-Side:
+
+```typescript
+// ✅ CORRETTO: Filtri nel database
+const where = {}
+if (searchParams.city) where.city = searchParams.city
+if (searchParams.specialization) {
+  where.specializations = { some: { name: searchParams.specialization } }
+}
+
+prisma.professionalProfile.findMany({
+  where,
+  // ...
+})
+
+// ❌ SBAGLIATO: Filtrare sul client
+const all = await prisma.professionalProfile.findMany() // Scarica tutto
+const filtered = all.filter(p => p.city === city) // Filtra in memoria
+```
+
+#### 4. Cache per Dati Stabili:
+
+```typescript
+// Per dati che cambiano poco (configurazioni, contatori globali)
+import { unstable_cache } from 'next/cache'
+
+const getStats = unstable_cache(
+  async () => {
+    return prisma.professionalProfile.count({ where: { isPublic: true } })
+  },
+  ['public-profiles-count'],
+  { revalidate: 300 } // Cache 5 minuti
+)
+```
+
+### Cosa NON Fare MAI:
+- ❌ Query che scaricano tutti i record senza paginazione
+- ❌ Filtrare sul client dataset grandi (significa averli già scaricati)
+- ❌ Query ridondanti (stessa query chiamata più volte)
+- ❌ Select `*` quando servono solo alcuni campi
+- ❌ Polling aggressivo (refetch ogni pochi secondi) per dati non critici
+
+### Checklist per Nuove Query:
+1. **Tipo di dato**: È una lista potenzialmente lunga? → Paginazione obbligatoria
+2. **Campi necessari**: Uso `select` per prendere solo ciò che serve
+3. **Filtri**: Applicati nel database, non sul client
+4. **Frequenza**: Dati cambiano spesso? → Cache appropriata
+5. **Volume**: Può diventare migliaia di record? → Pensare subito a paginazione
+
+### Sintesi:
+- **Rispetta sempre la paginazione** per liste grandi
+- **Minimizza i dati trasferiti** con `select` specifici
+- **Filtri nel database**, mai sul client
+- **Cache intelligente** per dati stabili
+- **Valuta sempre l'impatto** sul network transfer prima di implementare
+
+Lo scopo è che ogni modifica futura **non consumi troppo network transfer** e non faccia scattare i limiti di Neon.
+
+---
+
+**ULTIMO AGGIORNAMENTO**: 28/11/2025
+**VERSIONE**: 1.2
 
