@@ -1331,6 +1331,38 @@ model JobApplication {
 
 ---
 
+## 📦 SISTEMA DI VERSIONING
+
+**Versionamento del progetto usando Semantic Versioning (SemVer)**
+
+### Formato Versione:
+- **MAJOR.MINOR.PATCH** (es. 1.2.3)
+- **MAJOR**: Cambiamenti incompatibili (breaking changes)
+- **MINOR**: Nuove funzionalità compatibili con versioni precedenti
+- **PATCH**: Bug fix e correzioni minori
+
+### Dove Aggiornare Versione:
+- `package.json` → campo `version`
+- `docs/PROJECT_STATE.md` → campo `VERSIONE` in fondo al file
+- Tag Git (opzionale, per release importanti)
+
+### Storia Versioni:
+| Versione | Data | Descrizione |
+|----------|------|-------------|
+| 0.1.0 | 27/11/2025 | Setup iniziale progetto, design base |
+| 0.2.0 | 28/11/2025 | Autenticazione completa, dashboard, homepage, regole network transfer |
+
+### Quando Incrementare:
+- **PATCH (0.1.0 → 0.1.1)**: Bug fix, correzioni minori
+- **MINOR (0.1.0 → 0.2.0)**: Nuove funzionalità, miglioramenti significativi
+- **MAJOR (0.1.0 → 1.0.0)**: Breaking changes, refactoring architetturale importante
+
+### Convenzione Commit:
+- Messaggi commit iniziano con `v{VERSIONE}:` per release (es. `v0.2.0: ...`)
+- Commit normali senza prefisso versione per modifiche intermedie
+
+---
+
 ## 🔄 STATO LAVORO CORRENTE
 
 **Cosa sto facendo ora, cosa è in progress, cosa è bloccato**
