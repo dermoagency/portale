@@ -1,0 +1,269 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  password      String?
+  image         String?
+  emailVerified DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relazioni
+  account          Account[]
+  session          Session[]
+  profile          ProfessionalProfile?
+  certification    Certification?
+  bookings         Booking[]
+  reviews          Review[]
+  jobApplications  JobApplication[]
+  jobPostings      JobPosting[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Certification {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  antiCounterfeitId String?  @unique
+  status            String   @default("PENDING")
+  documents         Json?
+  submittedAt       DateTime @default(now())
+  reviewedAt        DateTime?
+  reviewedBy        String?
+  rejectionReason   String?  @db.Text
+
+  user    User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profile ProfessionalProfile?
+
+  @@index([status])
+  @@index([antiCounterfeitId])
+}
+
+model ProfessionalProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  certificationId String   @unique
+  isPublic        Boolean  @default(false)
+  bio             String?  @db.Text
+  phone           String?
+  website         String?
+
+  // Geolocalizzazione
+  address    String?
+  city       String?
+  province   String?
+  postalCode String?
+  country    String  @default("IT")
+  latitude   Float?
+  longitude  Float?
+
+  // Statistiche
+  viewCount     Int    @default(0)
+  bookingCount  Int    @default(0)
+  averageRating Float? @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  certification Certification @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+  availability Availability?
+  portfolio    PortfolioItem[]
+  specializations Specialization[]
+  bookings     Booking[]
+  reviews      Review[]
+
+  @@index([isPublic])
+  @@index([city, province])
+  @@index([latitude, longitude])
+}
+
+model Specialization {
+  id        String   @id @default(cuid())
+  profileId String
+  name      String
+  level     String?
+
+  profile ProfessionalProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+}
+
+model PortfolioItem {
+  id          String   @id @default(cuid())
+  profileId   String
+  title       String?
+  description String?  @db.Text
+  imageUrl    String
+  beforeAfter Boolean  @default(false)
+  category    String?
+  createdAt   DateTime @default(now())
+
+  profile ProfessionalProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+}
+
+model Availability {
+  id        String   @id @default(cuid())
+  profileId String   @unique
+  monday    Json?
+  tuesday   Json?
+  wednesday Json?
+  thursday  Json?
+  friday    Json?
+  saturday  Json?
+  sunday    Json?
+
+  profile ProfessionalProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model Booking {
+  id                String   @id @default(cuid())
+  userId           String
+  profileId        String
+  date             DateTime
+  time             String
+  duration         Int      @default(60)
+  service          String?
+  notes            String?  @db.Text
+  status           String   @default("PENDING")
+  cancelledAt      DateTime?
+  cancelledBy      String?
+  cancellationReason String? @db.Text
+  reminderSent     Boolean  @default(false)
+  confirmedAt      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profile ProfessionalProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  review  Review?
+
+  @@index([userId])
+  @@index([profileId])
+  @@index([date, status])
+}
+
+model Review {
+  id                      String   @id @default(cuid())
+  userId                  String
+  profileId               String
+  bookingId               String   @unique
+  ratingOverall           Int
+  ratingQuality           Int?
+  ratingProfessionalism   Int?
+  ratingResult            Int?
+  ratingEnvironment       Int?
+  comment                 String?  @db.Text
+  isVerified              Boolean  @default(true)
+  isPublished             Boolean  @default(true)
+  moderatedAt             DateTime?
+  moderatedBy             String?
+  response                String?  @db.Text
+  respondedAt             DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profile ProfessionalProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  booking Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@index([userId])
+  @@index([isPublished])
+}
+
+model JobPosting {
+  id            String   @id @default(cuid())
+  postedBy      String
+  title         String
+  description   String   @db.Text
+  type          String
+  location      String?
+  city          String?
+  province      String?
+  requirements  String?  @db.Text
+  salary        String?
+  isActive      Boolean  @default(true)
+  requiredSkills String[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  expiresAt DateTime?
+
+  postedByUser User            @relation(fields: [postedBy], references: [id], onDelete: Cascade)
+  applications JobApplication[]
+
+  @@index([isActive])
+  @@index([city, province])
+  @@index([postedBy])
+}
+
+model JobApplication {
+  id          String   @id @default(cuid())
+  userId      String
+  jobPostingId String
+  coverLetter String?  @db.Text
+  status      String   @default("PENDING")
+  reviewedAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobPosting JobPosting @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobPostingId])
+  @@index([userId])
+  @@index([jobPostingId])
+  @@index([status])
+}
+
